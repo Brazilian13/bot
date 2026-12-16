@@ -136,3 +136,5 @@ form input,form textarea{background:var(--fundo)}
 .card img,.card .semfoto{aspect-ratio:var(--proporcao-foto,16/9)}
 main,footer{max-width:var(--largura-site,1190px)}
 header{padding-inline:max(20px,calc((100% - var(--largura-site,1190px))/2 + 20px))}
+
+@media(min-width:640px){.card.grande{grid-column:span 2}}

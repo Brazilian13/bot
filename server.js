@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS config(chave TEXT PRIMARY KEY, valor TEXT);
 `);
 // colunas novas (dá erro se já existirem, e tudo bem)
 for (const c of ['key', 'usado_por', 'nick']) { try { db.exec(`ALTER TABLE orders ADD COLUMN ${c} TEXT`); } catch {} }
+for (const c of ['formato', 'tamanho']) { try { db.exec(`ALTER TABLE items ADD COLUMN ${c} TEXT`); } catch {} }
 const all = (sql, ...p) => db.prepare(sql).all(...p);
 const get = (sql, ...p) => db.prepare(sql).get(...p);
 const run = (sql, ...p) => db.prepare(sql).run(...p);
@@ -141,6 +142,9 @@ app.post('/api/admin/item', admin, (req, res) => {
   const v = [String(nome), String(categoria), preco, String(imagem), String(descricao), ativo ? 1 : 0];
   if (id) run('UPDATE items SET nome=?,categoria=?,preco=?,imagem=?,descricao=?,ativo=? WHERE id=?', ...v, Number(id));
   else run('INSERT INTO items(nome,categoria,preco,imagem,descricao,ativo) VALUES(?,?,?,?,?,?)', ...v);
+  // formato e tamanho de cada item (id novo = último criado)
+  const alvo = id ? Number(id) : get('SELECT MAX(id) AS m FROM items').m;
+  run('UPDATE items SET formato=?, tamanho=? WHERE id=?', ['1/1', '4/5'].includes(req.body.formato) ? req.body.formato : '', req.body.tamanho === 'grande' ? 'grande' : '', alvo);
   res.json({ ok: true });
 });
 app.delete('/api/admin/item/:id', admin, (req, res) => { run('DELETE FROM items WHERE id=?', Number(req.params.id)); res.json({ ok: true }); });
@@ -171,4 +175,4 @@ app.post('/api/jogo/resgatar', (req, res) => {
   res.json({ ok: true, itens: JSON.parse(o.itens) });
 });
 
-app.listen(3000, () => console.log('VERSÃO 11 - Loja no ar: http://localhost:3000'));
+app.listen(3000, () => console.log('VERSÃO 12 - Loja no ar: http://localhost:3000'));

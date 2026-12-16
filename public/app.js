@@ -26,7 +26,7 @@ function topo() {
   $('header').innerHTML = `<a class="marca" href="#">${esc(S.config.nome || 'Seu RP')}</a>
     <a href="#">Loja</a><a href="#carrinho">Carrinho${n ? ` <span class="bolinha">${n}</span>` : ''}</a>
     ${S.user ? menuPerfil() : ''}`;
-  $('footer').innerHTML = `<div class="linha fraco"><span>${esc(S.config.nome || 'Seu RP')}</span><a href="#termos">Termos de compra</a><span>versão 11</span>${/^https:/.test(S.config.discord) ? `<a href="${esc(S.config.discord)}" target="_blank" rel="noopener">Suporte no Discord</a>` : ''}</div>`;
+  $('footer').innerHTML = `<div class="linha fraco"><span>${esc(S.config.nome || 'Seu RP')}</span><a href="#termos">Termos de compra</a><span>versão 12</span>${/^https:/.test(S.config.discord) ? `<a href="${esc(S.config.discord)}" target="_blank" rel="noopener">Suporte no Discord</a>` : ''}</div>`;
 }
 // a "abinha": <details> já abre e fecha sozinho
 function menuPerfil() {
@@ -41,7 +41,7 @@ function vitrine() {
   $('#grade').innerHTML = nomes.map(n => `<section><h2>${esc(n)}</h2><div class="grade">${lista.filter(i => i.categoria === n).map(cartao).join('')}</div></section>`).join('') || '<p>Nenhum item aqui ainda.</p>';
 }
 function cartao(i) {
-  return `<article class="card"><a href="#item/${i.id}">${i.imagem ? `<img src="${esc(i.imagem)}" alt="">` : '<div class="semfoto"></div>'}</a>
+  return `<article class="card${i.tamanho === 'grande' ? ' grande' : ''}"><a href="#item/${i.id}">${i.imagem ? `<img src="${esc(i.imagem)}" alt="" style="${i.formato ? 'aspect-ratio:' + esc(i.formato) : ''}">` : '<div class="semfoto"></div>'}</a>
     <div><span class="fraco">${esc(i.categoria)}${i.ativo ? '' : ' (oculto)'}</span><a href="#item/${i.id}"><b>${esc(i.nome)}</b></a>
     <span class="preco">${reais(i.preco)}</span><button onclick="por(${i.id},1)">Adicionar ao carrinho</button></div></article>`;
 }
@@ -116,6 +116,8 @@ async function render() {
     m.innerHTML = `<h1>${e.id ? 'Editar item' : 'Novo item'}</h1><form onsubmit="salvarItem(event)">
       ${campo('nome', 'Nome', e.nome, 'required')}${campo('categoria', 'Categoria', e.categoria, 'required')}${campo('preco', 'Preço em reais', e.preco ? e.preco / 100 : '', 'type="number" step="0.01" min="0.01" required')}
       <label>Descrição<br><textarea name="descricao" rows="10" style="width:100%">${esc(e.descricao)}</textarea></label><label>Foto (até 2 MB)<br><input type="file" name="foto" accept="image/*"></label>
+      <label>Formato da foto<br><select name="formato" style="width:100%">${[['', 'Padrão da loja'], ['1/1', 'Quadrada'], ['4/5', 'Vertical']].map(([v, t]) => `<option value="${v}" ${(e.formato || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label>Tamanho do cartão<br><select name="tamanho" style="width:100%"><option value="">Normal</option><option value="grande" ${e.tamanho === 'grande' ? 'selected' : ''}>Grande (ocupa 2 espaços)</option></select></label>
       <label><input type="checkbox" name="ativo" ${e.ativo === 0 ? '' : 'checked'}> Aparece na loja</label><button class="forte">Salvar item</button></form>
       <h2>Itens</h2>${S.itens.map(i => `<div class="caixa linha"><span>${esc(i.nome)} (${reais(i.preco)})</span><span><button onclick="editar(${i.id})">Editar</button> <button onclick="apagar(${i.id})">Apagar</button></span></div>`).join('')}
       <h2>Configurações da loja</h2><form onsubmit="salvarConfig(event)">${campo('nome', 'Nome da loja', c.nome)}${campo('slogan', 'Frase da capa', c.slogan)}${campo('pix', 'Chave Pix', c.pix)}${campo('discord', 'Link do Discord (https://…)', c.discord)}${campo('banner_capa', 'Imagem da capa (link https://…)', c.banner_capa)}
@@ -205,7 +207,7 @@ async function salvarItem(ev) {
   const f = ev.target.elements, foto = f.foto.files[0];
   if (foto && foto.size > 2e6) return aviso('A foto passa de 2 MB.');
   const imagem = foto ? await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(foto); }) : editando.imagem || '';
-  await api('admin/item', { id: editando.id, nome: f.namedItem('nome').value, categoria: f.categoria.value, preco: Math.round(f.preco.value * 100), descricao: f.descricao.value, ativo: f.ativo.checked, imagem });
+  await api('admin/item', { id: editando.id, nome: f.namedItem('nome').value, categoria: f.categoria.value, preco: Math.round(f.preco.value * 100), descricao: f.descricao.value, ativo: f.ativo.checked, imagem, formato: f.formato.value, tamanho: f.tamanho.value });
   editando = {}; aviso('Item salvo'); carregar();
 }
 async function salvarConfig(ev) { ev.preventDefault(); await api('admin/config', Object.fromEntries(new FormData(ev.target))); aviso('Configurações salvas'); carregar(); }
